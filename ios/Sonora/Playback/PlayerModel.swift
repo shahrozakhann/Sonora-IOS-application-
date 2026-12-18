@@ -1,6 +1,7 @@
 import AVFoundation
 import MediaPlayer
 import Observation
+import SwiftUI
 import UIKit
 
 enum RepeatMode: Sendable { case off, all, one }
