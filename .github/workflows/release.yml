@@ -23,7 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # GitHub's Ubuntu runners already include the Android SDK (ANDROID_HOME).
       - run: ./gradlew testReleaseUnitTest assembleRelease
       - run: cp app/build/outputs/apk/release/app-release.apk Sonora-Android.apk
       - uses: actions/upload-artifact@v4
