@@ -7,7 +7,13 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Apple-silicon Macs are often queued for a long time; also try an Intel Mac and use whichever runs.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: ios
@@ -40,5 +46,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Sonora-iOS-unsigned-ipa
+          name: Sonora-iOS-unsigned-ipa-${{ matrix.os }}
           path: ios/Sonora-unsigned.ipa
