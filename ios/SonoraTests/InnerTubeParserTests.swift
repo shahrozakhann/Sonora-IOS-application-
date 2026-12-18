@@ -72,7 +72,7 @@ final class InnerTubeParserTests: XCTestCase {
           {"playlistPanelVideoRenderer":{"videoId":"NEXT0000001","title":{"runs":[{"text":"Next"}]},
             "longBylineText":{"runs":[{"text":"Other"}]},"lengthText":{"runs":[{"text":"2:15"}]}}},
           {"playlistPanelVideoRenderer":{"videoId":"SEED0000001","title":{"runs":[{"text":"Duplicate"}]}}}
-        ]}}}}}]}}}}}
+        ]}}}}}}]}}}}}
         """)
         let tracks = InnerTube.parseRadio(response)
         XCTAssertEqual(tracks.map(\.id), ["SEED0000001", "NEXT0000001"])
