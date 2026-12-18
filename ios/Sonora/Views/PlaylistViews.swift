@@ -30,7 +30,7 @@ struct PlaylistsSection: View {
                 .foregroundStyle(.secondary).listRowSeparator(.hidden).padding(.vertical, 8)
         }
         ForEach(playlists.all) { p in
-            NavigationLink { PlaylistDetailView(playlistID: p.id) } label: {
+            NavigationLink { MyPlaylistView(playlistID: p.id) } label: {
                 HStack(spacing: 14) {
                     ArtworkView(url: p.coverURL, size: 56, cornerRadius: 12)
                     VStack(alignment: .leading, spacing: 2) {
@@ -43,7 +43,7 @@ struct PlaylistsSection: View {
     }
 }
 
-struct PlaylistDetailView: View {
+struct MyPlaylistView: View {
     let playlistID: String
     var initialMood: Mood? = nil
     @Environment(PlayerModel.self) private var player
