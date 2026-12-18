@@ -1,0 +1,74 @@
+# Tag a version (git tag v1.3.0 && git push --tags) or run it from the Actions tab:
+# builds the Android APK and the unsigned iPhone IPA and publishes them on the Releases page,
+# so https://github.com/<owner>/<repo>/releases/latest is always the download link.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - run: ./gradlew testReleaseUnitTest assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk Sonora-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: android/Sonora-Android.apk
+
+  ios:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build unsigned IPA
+        run: |
+          xcodebuild build -project Sonora.xcodeproj -scheme Sonora -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Sonora.app Payload/
+          zip -qr Sonora-iPhone-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: ios/Sonora-iPhone-unsigned.ipa
+
+  publish:
+    needs: [android, ios]
+    # Publish the APK even if the iPhone build fails.
+    if: ${{ !cancelled() && needs.android.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
+          name: Sonora ${{ github.ref_type == 'tag' && github.ref_name || format('build {0}', github.run_number) }}
+          files: out/*
+          make_latest: true
+          body: |
+            **Android:** download `Sonora-Android.apk` on your phone and open it (allow "Install unknown apps").
+            **iPhone:** download `Sonora-iPhone-unsigned.ipa` on a computer and install it with Sideloadly or AltStore (signs it with your Apple ID).

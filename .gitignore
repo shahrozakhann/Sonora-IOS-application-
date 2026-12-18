@@ -1,0 +1,8 @@
+.DS_Store
+# iOS (the Xcode project is generated from ios/project.yml by XcodeGen)
+ios/Sonora.xcodeproj/
+ios/build/
+ios/Payload/
+*.ipa
+DerivedData/
+xcuserdata/

@@ -1,0 +1,44 @@
+name: iOS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Unit tests (iPhone simulator)
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          print(next(d['udid'] for runtime, ds in sorted(devices.items(), reverse=True) if 'iOS' in runtime
+                     for d in ds if d['name'].startswith('iPhone')))")
+          xcodebuild test -project Sonora.xcodeproj -scheme Sonora -destination "id=$UDID" -quiet
+
+      - name: Build unsigned IPA
+        run: |
+          xcodebuild build -project Sonora.xcodeproj -scheme Sonora -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Sonora.app Payload/
+          zip -qr Sonora-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sonora-iOS-unsigned-ipa
+          path: ios/Sonora-unsigned.ipa
