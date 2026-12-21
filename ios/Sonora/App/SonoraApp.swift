@@ -36,7 +36,7 @@ struct SonoraApp: App {
 private struct FollowAppearance: ViewModifier {
     func body(content: Content) -> some View {
         let appearance = AppSettings.shared.appearance
-        content
+        return content
             .preferredColorScheme(appearance.colorScheme)
             .onAppear { Theme.apply(appearance) }
             .onChange(of: appearance) { _, new in Theme.apply(new) }
