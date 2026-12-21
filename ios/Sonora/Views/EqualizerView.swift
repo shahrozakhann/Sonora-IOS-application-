@@ -92,11 +92,12 @@ private struct BandSlider: View {
                 let height = geo.size.height
                 let fraction = CGFloat((value - range.lowerBound) / (range.upperBound - range.lowerBound))
                 ZStack(alignment: .bottom) {
-                    Capsule().fill(Color.white.opacity(0.12)).frame(width: 4)
-                    Rectangle().fill(Color.white.opacity(0.25)).frame(width: 12, height: 1)
+                    Capsule().fill(Color.primary.opacity(0.12)).frame(width: 4)
+                    Rectangle().fill(Color.primary.opacity(0.25)).frame(width: 12, height: 1)
                         .offset(y: -height / 2)
                     Capsule().fill(Color.accentColor).frame(width: 4, height: max(0, height * fraction))
                     Circle().fill(Color.white).frame(width: 18, height: 18)
+                        .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                         .offset(y: -(height * fraction) + 9)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

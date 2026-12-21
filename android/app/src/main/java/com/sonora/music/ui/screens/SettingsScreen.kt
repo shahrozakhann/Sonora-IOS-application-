@@ -1,5 +1,6 @@
 package com.sonora.music.ui.screens
 
+import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,30 +9,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonora.music.data.AudioQuality
 import com.sonora.music.data.CodecPreference
 import com.sonora.music.data.Settings
-import android.text.format.Formatter
-import androidx.compose.material3.AlertDialog
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
+import com.sonora.music.data.ThemeMode
 import com.sonora.music.data.VideoQuality
 import com.sonora.music.data.YouTubeAccount
-import androidx.compose.material3.TextButton
 
 @Composable
 fun SettingsScreen(
@@ -53,9 +57,27 @@ fun SettingsScreen(
     val skipSilence by Settings.skipSilence.collectAsStateWithLifecycle()
     val sponsor by Settings.sponsorBlock.collectAsStateWithLifecycle()
     val autoplay by Settings.autoplayRelated.collectAsStateWithLifecycle()
+    val theme by Settings.theme.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp, 24.dp, 16.dp, 8.dp))
+
+        Group("Appearance")
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            ThemeMode.entries.forEachIndexed { i, mode ->
+                SegmentedButton(
+                    selected = theme == mode,
+                    onClick = { Settings.setTheme(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
+                    icon = {},
+                ) { Text(mode.label) }
+            }
+        }
+        Text(
+            "System follows your phone's dark theme setting.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(16.dp, 8.dp),
+        )
 
         Group("Audio quality")
         AudioQuality.entries.forEach { q ->

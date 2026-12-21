@@ -87,6 +87,7 @@ import com.sonora.music.ui.PlayerUiState
 import com.sonora.music.ui.components.Artwork
 import com.sonora.music.ui.components.TrackActions
 import com.sonora.music.ui.components.TrackRow
+import com.sonora.music.ui.theme.Ink
 import com.sonora.music.ui.theme.Neon
 import com.sonora.music.playback.DownloadInfo
 import androidx.compose.foundation.shape.CircleShape
@@ -196,11 +197,12 @@ fun NowPlayingScreen(
             val position = if (dragging) dragValue else state.positionMs.toFloat() / duration
             Box(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 if (segments.isNotEmpty()) {
+                    val segmentColor = accent
                     Canvas(Modifier.fillMaxWidth().height(4.dp).align(Alignment.Center).padding(horizontal = 10.dp)) {
                         segments.forEach { s ->
                             val x0 = (s.startSec * 1000 / duration).toFloat().coerceIn(0f, 1f) * size.width
                             val x1 = (s.endSec * 1000 / duration).toFloat().coerceIn(0f, 1f) * size.width
-                            drawRoundRect(Neon.copy(alpha = 0.55f), Offset(x0, 0f), Size(x1 - x0, size.height), CornerRadius(2f))
+                            drawRoundRect(segmentColor.copy(alpha = 0.55f), Offset(x0, 0f), Size(x1 - x0, size.height), CornerRadius(2f))
                         }
                     }
                 }
@@ -208,7 +210,7 @@ fun NowPlayingScreen(
                     value = position.coerceIn(0f, 1f),
                     onValueChange = { dragging = true; dragValue = it },
                     onValueChangeFinished = { onSeek((dragValue * duration).toLong()); dragging = false },
-                    colors = SliderDefaults.colors(inactiveTrackColor = Color.White.copy(alpha = 0.15f)),
+                    colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)),
                 )
             }
             Row(Modifier.fillMaxWidth()) {
@@ -225,10 +227,11 @@ fun NowPlayingScreen(
                 FilledIconButton(
                     onClick = onPlayPause,
                     // Neon glow around the main button.
-                    modifier = Modifier.size(76.dp).shadow(28.dp, CircleShape, ambientColor = accent, spotColor = accent),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = accent),
+                    modifier = Modifier.size(76.dp).shadow(28.dp, CircleShape, ambientColor = Neon, spotColor = Neon),
+                    // Solid neon with a black icon in both themes.
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Neon, contentColor = Ink),
                 ) {
-                    if (state.isBuffering && !state.isPlaying) CircularProgressIndicator(Modifier.size(32.dp), color = MaterialTheme.colorScheme.onPrimary)
+                    if (state.isBuffering && !state.isPlaying) CircularProgressIndicator(Modifier.size(32.dp), color = Ink)
                     else Icon(if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Play/pause", Modifier.size(40.dp))
                 }
                 IconButton(onClick = onNext, Modifier.size(56.dp)) { Icon(Icons.Default.SkipNext, "Next", Modifier.size(36.dp)) }
@@ -310,7 +313,7 @@ private fun AudioQualityBadge(stream: ChosenStream?, decoderFormat: String?, out
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.GraphicEq, null, tint = Neon)
+            Icon(Icons.Default.GraphicEq, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.size(10.dp))
             Column {
                 Text(

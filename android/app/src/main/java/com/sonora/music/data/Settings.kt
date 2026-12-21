@@ -24,6 +24,13 @@ enum class VideoQuality(val height: Int, val label: String) {
     Q1080(1080, "1080p Full HD"),
 }
 
+/** App look: follow the phone's dark theme setting, or always dark / always light. */
+enum class ThemeMode(val label: String) {
+    SYSTEM("System"),
+    DARK("Dark"),
+    LIGHT("Light"),
+}
+
 /** App settings, backed by SharedPreferences and exposed as StateFlows. */
 object Settings {
     private lateinit var prefs: SharedPreferences
@@ -47,6 +54,8 @@ object Settings {
     val autoMood: StateFlow<Boolean> = _autoMood
     private val _searchMusicOnly = MutableStateFlow(true)
     val searchMusicOnly: StateFlow<Boolean> = _searchMusicOnly
+    private val _theme = MutableStateFlow(ThemeMode.DARK)
+    val theme: StateFlow<ThemeMode> = _theme
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -59,6 +68,7 @@ object Settings {
         _searchMusicOnly.value = prefs.getBoolean("search_music", true)
         _videoQuality.value = enumOr(prefs.getString("video_quality", null), VideoQuality.Q720)
         _autoMood.value = prefs.getBoolean("auto_mood", true)
+        _theme.value = enumOr(prefs.getString("theme", null), ThemeMode.DARK)
     }
 
     fun setQuality(v: AudioQuality) { _quality.value = v; prefs.edit().putString("quality", v.name).apply() }
@@ -69,6 +79,7 @@ object Settings {
     fun setAutoplayRelated(v: Boolean) { _autoplayRelated.value = v; prefs.edit().putBoolean("autoplay_related", v).apply() }
     fun setVideoQuality(v: VideoQuality) { _videoQuality.value = v; prefs.edit().putString("video_quality", v.name).apply() }
     fun setAutoMood(v: Boolean) { _autoMood.value = v; prefs.edit().putBoolean("auto_mood", v).apply() }
+    fun setTheme(v: ThemeMode) { _theme.value = v; prefs.edit().putString("theme", v.name).apply() }
     fun setSearchMusicOnly(v: Boolean) { _searchMusicOnly.value = v; prefs.edit().putBoolean("search_music", v).apply() }
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =

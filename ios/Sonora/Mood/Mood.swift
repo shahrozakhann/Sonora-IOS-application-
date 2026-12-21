@@ -47,7 +47,7 @@ enum Mood: String, CaseIterable, Codable, Identifiable, Sendable {
         case .romantic: return Color(red: 1, green: 0x5C / 255, blue: 0x80 / 255)
         case .soul: return Color(red: 1, green: 0xB5 / 255, blue: 0x47 / 255)
         case .sad: return Color(red: 0x8C / 255, green: 0x9B / 255, blue: 1)
-        case .drive: return .neon
+        case .drive: return .neonFill
         case .party: return Color(red: 1, green: 0x4F / 255, blue: 0xD8 / 255)
         case .fast: return Color(red: 1, green: 0x6A / 255, blue: 0x3D / 255)
         }

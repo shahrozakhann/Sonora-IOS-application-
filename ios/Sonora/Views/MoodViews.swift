@@ -69,7 +69,7 @@ struct MoodTileView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            LinearGradient(colors: [mood.tint.opacity(0.95), mood.tint.opacity(0.35), Color(white: 0.06)],
+            LinearGradient(colors: [mood.tint.opacity(0.95), mood.tint.opacity(0.35), Color.panelHigh],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             VStack(alignment: .leading, spacing: 2) {
                 Text(mood.label).font(.grotesk(20, bold: true))
@@ -145,7 +145,7 @@ struct MoodMixView: View {
 
             HStack(spacing: 10) {
                 Button { player.play(tracks) } label: { Label("Play", systemImage: "play.fill").font(.inter(15, .semibold)) }
-                    .buttonStyle(.borderedProminent).tint(.neon).foregroundStyle(.black)
+                    .buttonStyle(.borderedProminent).tint(.neonFill).foregroundStyle(.black)
                 Button { player.playShuffled(tracks) } label: { Label("Shuffle", systemImage: "shuffle").font(.inter(15, .semibold)) }
                     .buttonStyle(.bordered)
                 Button {

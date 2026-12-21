@@ -32,7 +32,7 @@ struct YouTubeLibrarySection: View {
                     .font(.inter(12))
             } icon: { Image(systemName: "lock.fill").foregroundStyle(Color.sonoraTeal) }
             .padding(12)
-            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
         }
         .padding(.vertical, 24)
         .listRowSeparator(.hidden)

@@ -27,8 +27,13 @@ import coil.Coil
 import coil.ImageLoader
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.sonora.music.data.Playlist
+import com.sonora.music.data.Settings
+import com.sonora.music.data.ThemeMode
 import com.sonora.music.data.Track
 import com.sonora.music.extractor.ChosenStream
+import com.sonora.music.mood.Mood
+import com.sonora.music.mood.MoodAnalyzer
+import com.sonora.music.mood.MoodResult
 import com.sonora.music.playback.DownloadInfo
 import com.sonora.music.playback.SponsorBlock
 import com.sonora.music.ui.PlayerUiState
@@ -36,15 +41,15 @@ import com.sonora.music.ui.components.MiniPlayer
 import com.sonora.music.ui.components.TrackActions
 import com.sonora.music.ui.screens.AddToPlaylistSheet
 import com.sonora.music.ui.screens.HomeScreen
+import com.sonora.music.ui.screens.ImportPlaylistSheet
 import com.sonora.music.ui.screens.LibraryScreen
 import com.sonora.music.ui.screens.LibrarySection
+import com.sonora.music.ui.screens.MoodUi
 import com.sonora.music.ui.screens.NowPlayingScreen
 import com.sonora.music.ui.screens.PlaylistCallbacks
+import com.sonora.music.ui.screens.SettingsScreen
 import com.sonora.music.ui.theme.SonoraTheme
-import com.sonora.music.mood.Mood
-import com.sonora.music.mood.MoodAnalyzer
-import com.sonora.music.mood.MoodResult
-import com.sonora.music.ui.screens.MoodUi
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.Before
 import org.junit.Rule
@@ -52,7 +57,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /**
  * Renders the main screens with sample data so the design can be reviewed without a phone.
@@ -114,8 +118,8 @@ class DesignScreenshots {
         Coil.setImageLoader(ImageLoader.Builder(context).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build())
     }
 
-    private fun shot(name: String, content: @Composable () -> Unit) {
-        compose.setContent { SonoraTheme { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() } } }
+    private fun shot(name: String, dark: Boolean = true, content: @Composable () -> Unit) {
+        compose.setContent { SonoraTheme(dark = dark) { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() } } }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
@@ -138,7 +142,10 @@ class DesignScreenshots {
         ) { p -> Box(Modifier.padding(p)) { body() } }
     }
 
-    @Test fun home() = shot("1_home") {
+    @Test fun home() = shot("1_home") { HomeBody() }
+    @Test fun homeLight() = shot("11_home_light", dark = false) { HomeBody() }
+
+    @Composable private fun HomeBody() {
         Shell(0) {
             HomeScreen(
                 history = tracks.take(6), favorites = tracks.drop(4), quickPicks = tracks.drop(2).take(4),
@@ -158,7 +165,10 @@ class DesignScreenshots {
         }
     }
 
-    @Test fun moodsGrid() = shot("8_moods") {
+    @Test fun moodsGrid() = shot("8_moods") { MoodsGridBody() }
+    @Test fun moodsGridLight() = shot("14_moods_light", dark = false) { MoodsGridBody() }
+
+    @Composable private fun MoodsGridBody() {
         Shell(2) {
             LibraryScreen(
                 favorites = tracks, history = tracks, currentId = "t1", actions = actions,
@@ -191,7 +201,10 @@ class DesignScreenshots {
         }
     }
 
-    @Test fun nowPlaying() = shot("2_now_playing") {
+    @Test fun nowPlaying() = shot("2_now_playing") { NowPlayingBody() }
+    @Test fun nowPlayingLight() = shot("12_now_playing_light", dark = false) { NowPlayingBody() }
+
+    @Composable private fun NowPlayingBody() {
         NowPlayingScreen(
             state = player,
             stream = ChosenStream("", "Opus", "WEBMA_OPUS", 160, 48000, 2, -1, 251),
@@ -214,7 +227,10 @@ class DesignScreenshots {
         }
     }
 
-    @Test fun playlistDetail() = shot("4_playlist_detail") {
+    @Test fun playlistDetail() = shot("4_playlist_detail") { PlaylistDetailBody() }
+    @Test fun playlistDetailLight() = shot("13_playlist_detail_light", dark = false) { PlaylistDetailBody() }
+
+    @Composable private fun PlaylistDetailBody() {
         Shell(2) {
             LibraryScreen(
                 favorites = tracks, history = tracks, currentId = "t1", actions = actions,
@@ -242,5 +258,25 @@ class DesignScreenshots {
             )
         }
         AddToPlaylistSheet(tracks[7], playlists, onPick = {}, onCreate = {}, onDismiss = {})
+    }
+
+    private fun settingsShot(name: String, mode: ThemeMode) {
+        Settings.init(ApplicationProvider.getApplicationContext())
+        Settings.setTheme(mode)
+        shot(name, dark = mode != ThemeMode.LIGHT) { Shell(3) { SettingsScreen(onOpenEqualizer = {}) } }
+    }
+
+    @Test fun settingsDark() = settingsShot("15_settings_dark", ThemeMode.DARK)
+    @Test fun settingsLight() = settingsShot("16_settings_light", ThemeMode.LIGHT)
+
+    @Test fun importShared() = shot("17_import_shared") {
+        Shell(2) {
+            LibraryScreen(
+                favorites = tracks, history = tracks, currentId = "t1", actions = actions,
+                onPlay = { _, _ -> }, onShuffle = {}, onClearHistory = {},
+                playlists = callbacks, initialSection = LibrarySection.PLAYLISTS,
+            )
+        }
+        ImportPlaylistSheet("Dil Diyan Gallan", tracks.take(5) + listOf(null, null), onSave = {}, onPlay = {}, onDismiss = {})
     }
 }

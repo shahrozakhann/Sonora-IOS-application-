@@ -39,6 +39,26 @@ enum VideoQuality: Int, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// App look: follow the phone, or always dark / always light.
+enum Appearance: String, CaseIterable, Identifiable, Sendable {
+    case system, dark, light
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .system: return "System"
+        case .dark: return "Dark"
+        case .light: return "Light"
+        }
+    }
+    var systemImage: String {
+        switch self {
+        case .system: return "circle.lefthalf.filled"
+        case .dark: return "moon.fill"
+        case .light: return "sun.max.fill"
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class AppSettings {
@@ -54,6 +74,7 @@ final class AppSettings {
     var videoQuality: VideoQuality { didSet { defaults.set(videoQuality.rawValue, forKey: "videoQuality") } }
     /// Sort new songs by mood automatically on Wi-Fi.
     var autoMood: Bool { didSet { defaults.set(autoMood, forKey: "autoMood") } }
+    var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }
 
     private init() {
         let d = UserDefaults.standard
@@ -65,5 +86,6 @@ final class AppSettings {
         searchScope = SearchScope(rawValue: d.string(forKey: "searchScope") ?? "") ?? .songs
         videoQuality = VideoQuality(rawValue: d.integer(forKey: "videoQuality")) ?? .p720
         autoMood = d.object(forKey: "autoMood") as? Bool ?? true
+        appearance = Appearance(rawValue: d.string(forKey: "appearance") ?? "") ?? .dark
     }
 }

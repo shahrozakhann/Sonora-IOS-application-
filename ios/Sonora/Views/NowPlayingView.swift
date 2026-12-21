@@ -88,7 +88,7 @@ struct NowPlayingView: View {
                 .padding(.bottom, 16)
             }
             .background(
-                LinearGradient(colors: [Color.accentColor.opacity(0.35), Color.black, Color.black],
+                LinearGradient(colors: [Color.accentColor.opacity(0.35), Color.ink, Color.ink],
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
             )
@@ -141,9 +141,10 @@ struct NowPlayingView: View {
             Spacer()
             Button { player.togglePlayPause() } label: {
                 ZStack {
-                    Circle().fill(Color.accentColor).frame(width: 76, height: 76)
-                    if player.isLoading { ProgressView().tint(.white) }
-                    else { Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.grotesk(34, bold: true)).foregroundStyle(.white) }
+                    Circle().fill(Color.neonFill).frame(width: 76, height: 76)
+                        .shadow(color: Color.neonFill.opacity(0.45), radius: 16)
+                    if player.isLoading { ProgressView().tint(.black) }
+                    else { Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.grotesk(34, bold: true)).foregroundStyle(.black) }
                 }
             }
             Spacer()
@@ -233,7 +234,7 @@ struct QualityBadge: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

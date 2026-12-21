@@ -7,7 +7,7 @@ struct ArtworkView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: cornerRadius).fill(Color.white.opacity(0.08))
+            RoundedRectangle(cornerRadius: cornerRadius).fill(Color.primary.opacity(0.08))
             Image(systemName: "music.note").foregroundStyle(.secondary)
             AsyncImage(url: url) { phase in
                 if let image = phase.image { image.resizable().scaledToFill() }

@@ -58,7 +58,7 @@ struct LibraryView: View {
         } else {
             HStack(spacing: 10) {
                 Button { player.play(tracks) } label: { Label("Play all", systemImage: "play.fill").font(.inter(15, .semibold)) }
-                    .buttonStyle(.borderedProminent).tint(.neon).foregroundStyle(.black)
+                    .buttonStyle(.borderedProminent).tint(.neonFill).foregroundStyle(.black)
                 Button { player.playShuffled(tracks) } label: { Label("Shuffle", systemImage: "shuffle").font(.inter(15, .semibold)) }
                     .buttonStyle(.bordered)
             }

@@ -22,11 +22,23 @@ struct SonoraApp: App {
                 .environment(MoodStore.shared)
                 .environment(MoodAnalyzer.shared)
                 .environment(Sheets.shared)
-                .preferredColorScheme(.dark)
+                .modifier(FollowAppearance())
                 .tint(.neon)
                 .font(.inter(17))
                 // sonora://play?v=VIDEO_ID, or any YouTube link handed to the app (e.g. from a Shortcut).
                 .onOpenURL { url in player.playFromLink(url.absoluteString) }
         }
+    }
+}
+
+/// Dark, light or follow the phone, as chosen in Settings → Appearance.
+@MainActor
+private struct FollowAppearance: ViewModifier {
+    func body(content: Content) -> some View {
+        let appearance = AppSettings.shared.appearance
+        content
+            .preferredColorScheme(appearance.colorScheme)
+            .onAppear { Theme.apply(appearance) }
+            .onChange(of: appearance) { _, new in Theme.apply(new) }
     }
 }

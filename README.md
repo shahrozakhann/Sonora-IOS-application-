@@ -18,18 +18,28 @@ It's a standalone app, not a modified YouTube app.
 | Live format readout (codec, bitrate, sample rate, output) | ✅ | ✅ |
 | Video player (up to 1080p, full screen, keeps playing as audio in background) | ✅ ExoPlayer | ✅ AVPlayer (HLS), plus picture-in-picture and AirPlay |
 | Your own playlists | ✅ | ✅ |
+| Share a whole playlist with another Sonora user | ✅ Share button, then the friend taps *Import* or shares the message to Sonora | ✅ Share button, then the friend taps *Paste* on Playlists |
 | Mood sorting (Peaceful, Romantic, Soul, Sad, Drive, Party, Fast) | ✅ on-device audio analysis + title hints | ✅ same analysis, ported to Swift |
 | Offline downloads | ✅ (saved inside the app) | ✅ (saved inside the app, not backed up) |
 | Look | black + neon green, Space Grotesk / Inter | same |
+| Dark mode / light mode | ✅ Settings → Appearance: System, Dark or Light | ✅ same |
 | YouTube sign-in: watch history, liked videos, playlists | ✅ session encrypted with Android Keystore | ✅ session in the iOS Keychain (this device only) |
 
 **About "hi-res":** YouTube only serves lossy audio. Sonora picks the best stream available and decodes it through a clean float pipeline,
 but it can't make YouTube audio lossless.
 
 ## Download links
-Push this repo to GitHub, then tag a version (`git tag v1.3.0 && git push --tags`) or run **Actions → Release**.
-GitHub builds both apps and publishes them at `https://github.com/<you>/<repo>/releases/latest`:
-`Sonora-Android.apk` (tap to install on Android) and `Sonora-iPhone-unsigned.ipa` (install with Sideloadly or AltStore).
+Run **Actions → Release** (or push a tag such as `v1.4.0`). GitHub builds the iPhone app and publishes it at
+`https://github.com/<you>/<repo>/releases/latest` as `Sonora-iPhone-unsigned.ipa` (install with Sideloadly or AltStore).
+Without a tag, the release is named after `CFBundleShortVersionString` in `ios/project.yml`.
+The Android APK is built by the **Android** workflow (artifact on each run) or locally with `./gradlew assembleRelease`.
+
+## Sharing a playlist
+Open one of your playlists and tap **Share**. Sonora writes a message with the playlist name, the first songs, and
+YouTube links that hold the whole list (50 songs per link; bigger playlists get "Part 1, Part 2…" links). Send it on
+WhatsApp or any chat. Your friend copies the message and taps **Import shared playlist** in Library → Playlists
+(on Android they can also share the message straight to Sonora). Sonora shows the songs and lets them save the
+playlist or play it. No account or server is involved, and someone without Sonora can open the links on YouTube.
 
 ## Android
 See [`android/README.md`](android/README.md). In short: install `android/dist/Sonora-1.3.0.apk`, or build it with `cd android && ./gradlew assembleRelease`.

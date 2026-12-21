@@ -14,6 +14,18 @@ struct SettingsView: View {
         @Bindable var settings = settings
         Form {
             Section {
+                Picker("Theme", selection: $settings.appearance) {
+                    ForEach(Appearance.allCases) { a in
+                        Text(a.label).tag(a)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            } header: { Text("Appearance") } footer: {
+                Text("System follows your iPhone's Dark Mode setting.")
+            }
+
+            Section {
                 Picker("Quality", selection: $settings.quality) {
                     ForEach(AudioQuality.allCases) { q in
                         VStack(alignment: .leading) {

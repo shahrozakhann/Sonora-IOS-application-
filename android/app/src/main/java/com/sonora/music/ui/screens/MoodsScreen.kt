@@ -218,7 +218,7 @@ fun MoodTile(mood: Mood, count: Int, covers: List<String>, onClick: () -> Unit, 
         modifier
             .height(118.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(mood.tint.copy(alpha = 0.95f), mood.tint.copy(alpha = 0.35f), Color(0xFF101010))))
+            .background(Brush.linearGradient(listOf(mood.tint.copy(alpha = 0.95f), mood.tint.copy(alpha = 0.35f), MaterialTheme.colorScheme.surfaceContainerHigh)))
             .clickable(enabled = count > 0, onClick = onClick)
             .padding(14.dp),
     ) {

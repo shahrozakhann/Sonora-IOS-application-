@@ -11,7 +11,7 @@ struct PlaylistsSection: View {
     var body: some View {
         Button { newName = ""; naming = true } label: {
             HStack(spacing: 14) {
-                RoundedRectangle(cornerRadius: 12).fill(Color.neon).frame(width: 52, height: 52)
+                RoundedRectangle(cornerRadius: 12).fill(Color.neonFill).frame(width: 52, height: 52)
                     .overlay(Image(systemName: "plus").font(.grotesk(22, bold: true)).foregroundStyle(.black))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("New playlist").font(.grotesk(17))
@@ -153,7 +153,7 @@ struct MyPlaylistView: View {
 
         HStack(spacing: 10) {
             Button { player.play(visible) } label: { Label("Play", systemImage: "play.fill").font(.inter(15, .semibold)) }
-                .buttonStyle(.borderedProminent).tint(.neon).foregroundStyle(.black)
+                .buttonStyle(.borderedProminent).tint(.neonFill).foregroundStyle(.black)
                 .disabled(visible.isEmpty)
             Button { player.playShuffled(visible) } label: { Label("Shuffle", systemImage: "shuffle").font(.inter(15, .semibold)) }
                 .buttonStyle(.bordered)
@@ -189,7 +189,7 @@ struct AddToPlaylistSheet: View {
             List {
                 Button { newName = ""; naming = true } label: {
                     HStack(spacing: 14) {
-                        RoundedRectangle(cornerRadius: 10).fill(Color.neon).frame(width: 48, height: 48)
+                        RoundedRectangle(cornerRadius: 10).fill(Color.neonFill).frame(width: 48, height: 48)
                             .overlay(Image(systemName: "text.badge.plus").foregroundStyle(.black))
                         Text("New playlist").font(.grotesk(17))
                     }
@@ -267,7 +267,7 @@ struct DownloadsSection: View {
 
             HStack(spacing: 10) {
                 Button { player.play(done) } label: { Label("Play all", systemImage: "play.fill").font(.inter(15, .semibold)) }
-                    .buttonStyle(.borderedProminent).tint(.neon).foregroundStyle(.black).disabled(done.isEmpty)
+                    .buttonStyle(.borderedProminent).tint(.neonFill).foregroundStyle(.black).disabled(done.isEmpty)
                 Button { player.playShuffled(done) } label: { Label("Shuffle", systemImage: "shuffle").font(.inter(15, .semibold)) }
                     .buttonStyle(.bordered).disabled(done.isEmpty)
             }
@@ -314,7 +314,7 @@ struct ImportPlaylistSheet: View {
                             player.message = "Saved “\(p.name)” to your playlists"
                             dismiss()
                         } label: { Label("Save playlist", systemImage: "text.badge.plus").font(.inter(15, .semibold)) }
-                            .buttonStyle(.borderedProminent).tint(.neon).foregroundStyle(.black)
+                            .buttonStyle(.borderedProminent).tint(.neonFill).foregroundStyle(.black)
                             .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                         Button {
                             player.play(resolved)
