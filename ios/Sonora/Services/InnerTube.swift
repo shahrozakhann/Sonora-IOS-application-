@@ -52,6 +52,24 @@ enum InnerTube {
         return parseRadio(json)
     }
 
+    /// Title and channel for a video id from YouTube's public oEmbed endpoint (one small request).
+    /// Used when importing a shared playlist; duration isn't available there.
+    static func oembed(_ videoID: String) async -> Track? {
+        var comps = URLComponents(string: "https://www.youtube.com/oembed")!
+        comps.queryItems = [
+            URLQueryItem(name: "format", value: "json"),
+            URLQueryItem(name: "url", value: "https://www.youtube.com/watch?v=\(videoID)"),
+        ]
+        guard let url = comps.url,
+              let result = try? await URLSession.shared.data(from: url),
+              (result.1 as? HTTPURLResponse)?.statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: result.0) as? [String: Any],
+              let title = json["title"] as? String, !title.isEmpty else { return nil }
+        let author = (json["author_name"] as? String ?? "").replacingOccurrences(of: " - Topic", with: "")
+        return Track(id: videoID, title: title, artist: author, durationSec: 0,
+                     thumbnailURL: URL(string: "https://i.ytimg.com/vi/\(videoID)/hqdefault.jpg"))
+    }
+
     static func suggestions(_ query: String) async -> [String] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return [] }

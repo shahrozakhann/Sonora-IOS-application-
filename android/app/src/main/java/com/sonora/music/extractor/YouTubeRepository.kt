@@ -87,6 +87,29 @@ object YouTubeRepository {
         Track(info.id, info.name, info.uploaderName.cleanArtist(), info.duration, info.thumbnails.best())
     }
 
+    /**
+     * Title and channel for a video id from YouTube's public oEmbed endpoint (one small request,
+     * no stream extraction). Used when importing a shared playlist. Duration isn't available there.
+     */
+    suspend fun lookup(videoId: String): Track? = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "https://www.youtube.com/oembed?format=json&url=" +
+                java.net.URLEncoder.encode("https://www.youtube.com/watch?v=$videoId", "UTF-8")
+            val request = okhttp3.Request.Builder().url(url).header("User-Agent", OkHttpDownloader.USER_AGENT).build()
+            OkHttpDownloader.instance.client.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                val o = org.json.JSONObject(r.body?.string() ?: return@use null)
+                Track(
+                    id = videoId,
+                    title = o.optString("title").ifBlank { return@use null },
+                    artist = o.optString("author_name").removeSuffix(" - Topic"),
+                    durationSec = 0,
+                    thumbnailUrl = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
+                )
+            }
+        }.getOrNull()
+    }
+
     fun extractUrl(text: String): String? =
         Regex("""https?://(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)/\S+""").find(text)?.value
 

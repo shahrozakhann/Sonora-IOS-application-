@@ -20,8 +20,8 @@ targets:
       path: Sonora/Info.plist
       properties:
         CFBundleDisplayName: Sonora
-        CFBundleShortVersionString: "1.3.0"
-        CFBundleVersion: "4"
+        CFBundleShortVersionString: "1.4.0"
+        CFBundleVersion: "5"
         UIBackgroundModes: [audio]
         UIAppFonts: [SpaceGrotesk-Medium.ttf, SpaceGrotesk-Bold.ttf, Inter-Regular.ttf, Inter-Medium.ttf, Inter-SemiBold.ttf]
         UILaunchScreen: {}

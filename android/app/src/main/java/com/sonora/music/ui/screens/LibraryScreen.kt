@@ -57,6 +57,8 @@ class PlaylistCallbacks(
     val onDelete: (String) -> Unit,
     val onRemoveTrack: (String, Int) -> Unit,
     val onMoveTrack: (String, Int, Int) -> Unit,
+    val onShare: (Playlist) -> Unit = {},
+    val onImport: () -> Unit = {},
 )
 
 @Composable
@@ -106,6 +108,7 @@ fun LibraryScreen(
                 playlists.playlists, currentId, actions, onPlay, onShuffle,
                 onCreate = playlists.onCreate, onRename = playlists.onRename, onDelete = playlists.onDelete,
                 onRemoveTrack = playlists.onRemoveTrack, onMoveTrack = playlists.onMoveTrack, onDownloadAll = onDownloadAll,
+                onShare = playlists.onShare, onImport = playlists.onImport,
                 initialOpenId = initialPlaylistId,
                 moodUi = moodUi,
                 initialMoodFilter = initialMoodFilter,

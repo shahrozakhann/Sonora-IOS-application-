@@ -43,7 +43,7 @@ struct TrackRow: View {
                             Text("\(Int((downloads.state(track.id)?.progress ?? 0) * 100))% ·").foregroundStyle(Color.neon)
                         default: EmptyView()
                         }
-                        Text([track.artist, formatDuration(Double(track.durationSec))].filter { !$0.isEmpty }.joined(separator: " • "))
+                        Text([track.artist, track.durationSec > 0 ? formatDuration(Double(track.durationSec)) : ""].filter { !$0.isEmpty }.joined(separator: " • "))
                             .foregroundStyle(.secondary)
                     }
                     .font(.inter(12)).lineLimit(1)

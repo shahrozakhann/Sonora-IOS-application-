@@ -124,7 +124,7 @@ fun TrackRow(
                     else -> Unit
                 }
                 Text(
-                    listOf(track.artist, formatDuration(track.durationSec)).filter { it.isNotBlank() }.joinToString(" • "),
+                    listOf(track.artist, if (track.durationSec > 0) formatDuration(track.durationSec) else "").filter { it.isNotBlank() }.joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,

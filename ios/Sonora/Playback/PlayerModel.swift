@@ -236,6 +236,8 @@ final class PlayerModel {
 
     /// Plays a YouTube / YouTube Music link (from the clipboard, search field or a sonora:// URL).
     func playFromLink(_ text: String) {
+        // A shared playlist opens the import sheet instead of playing one song.
+        if let shared = PlaylistShare.parse(text) { Sheets.shared.importPlaylist = shared; return }
         guard let id = YouTubeLink.videoID(in: text) else { message = SonoraError.notAYouTubeLink.localizedDescription; return }
         message = "Loading…"
         Task {

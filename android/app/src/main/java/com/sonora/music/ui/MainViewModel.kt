@@ -12,6 +12,11 @@ import androidx.media3.session.SessionToken
 import com.sonora.music.data.LibraryStore
 import com.sonora.music.data.Settings
 import com.sonora.music.data.Track
+import com.sonora.music.data.PlaylistOps
+import com.sonora.music.data.PlaylistShare
+import com.sonora.music.data.Playlists
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import com.sonora.music.extractor.SearchPage
 import com.sonora.music.extractor.YouTubeRepository
 import com.sonora.music.playback.PlaybackService
@@ -197,6 +202,58 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleFavorite(track: Track) = LibraryStore.toggleFavorite(track)
 
     /** Handles links shared from the YouTube app or a browser. */
+    /** A shared playlist being imported: songs fill in as their details arrive (null = still loading). */
+    data class ImportUi(val name: String, val ids: List<String>, val tracks: List<Track?>) {
+        val loaded: Int get() = tracks.count { it != null }
+        val ready: Boolean get() = loaded == ids.size
+        /** Songs whose details couldn't be fetched still get a placeholder so nothing is lost. */
+        fun resolved(): List<Track> = ids.mapIndexed { i, id ->
+            tracks[i] ?: Track(id, "YouTube video", "", 0, "https://i.ytimg.com/vi/$id/hqdefault.jpg")
+        }
+    }
+
+    private val _import = MutableStateFlow<ImportUi?>(null)
+    val importing: StateFlow<ImportUi?> = _import
+    private var importJob: Job? = null
+
+    fun startImport(shared: PlaylistShare.Shared) {
+        importJob?.cancel()
+        _import.value = ImportUi(shared.name, shared.ids, List(shared.ids.size) { null })
+        importJob = viewModelScope.launch {
+            val gate = Semaphore(4)
+            shared.ids.forEachIndexed { i, id ->
+                launch {
+                    val track = gate.withPermit { YouTubeRepository.lookup(id) }
+                        ?: Track(id, "YouTube video", "", 0, "https://i.ytimg.com/vi/$id/hqdefault.jpg")
+                    _import.update { s -> s?.copy(tracks = s.tracks.toMutableList().also { it[i] = track }) }
+                }
+            }
+        }
+    }
+
+    fun saveImport(name: String) {
+        val s = _import.value ?: return
+        Playlists.create(name, s.resolved())
+        messages.value = "Saved “${PlaylistOps.cleanName(name)}” to your playlists"
+        dismissImport()
+    }
+
+    fun playImport() {
+        val s = _import.value ?: return
+        play(s.resolved())
+    }
+
+    fun dismissImport() {
+        importJob?.cancel()
+        _import.value = null
+    }
+
+    /** Shared text: a shared playlist opens the import sheet, a single YouTube link plays. */
+    fun handleSharedText(text: String) {
+        PlaylistShare.parse(text)?.let { startImport(it); return }
+        playFromSharedText(text)
+    }
+
     fun playFromSharedText(text: String) {
         val url = YouTubeRepository.extractUrl(text) ?: run { messages.value = "No YouTube link found"; return }
         viewModelScope.launch {

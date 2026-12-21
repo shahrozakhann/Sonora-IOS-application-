@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -84,6 +86,8 @@ fun PlaylistsTab(
     initialOpenId: String? = null,
     moodUi: MoodUi? = null,
     initialMoodFilter: Mood? = null,
+    onShare: (Playlist) -> Unit = {},
+    onImport: () -> Unit = {},
 ) {
     var openId by rememberSaveable { mutableStateOf(initialOpenId) }
     var creating by remember { mutableStateOf(false) }
@@ -99,6 +103,7 @@ fun PlaylistsTab(
             onRemoveTrack = { onRemoveTrack(open.id, it) },
             onMoveTrack = { from, to -> onMoveTrack(open.id, from, to) },
             onDownloadAll = { onDownloadAll(open.tracks) },
+            onShare = { onShare(open) },
             moodUi = moodUi,
             initialMoodFilter = initialMoodFilter,
         )
@@ -106,6 +111,7 @@ fun PlaylistsTab(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
                 NewPlaylistCard(onClick = { creating = true })
+                ImportPlaylistCard(onClick = onImport)
             }
             if (playlists.isEmpty()) {
                 item {
@@ -156,6 +162,83 @@ private fun NewPlaylistCard(onClick: () -> Unit) {
     }
 }
 
+/** Paste a playlist a friend shared (a message with Sonora/YouTube links). */
+@Composable
+private fun ImportPlaylistCard(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(44.dp)) {
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.ContentPaste, null, tint = MaterialTheme.colorScheme.primary) }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text("Import shared playlist", style = MaterialTheme.typography.titleMedium)
+                Text("Copy the message a friend shared, then tap here", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Preview of a shared playlist: songs fill in as their details load; save it or just play it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ImportPlaylistSheet(
+    name: String,
+    tracks: List<Track?>,
+    onSave: (String) -> Unit,
+    onPlay: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var title by rememberSaveable { mutableStateOf(name) }
+    val loaded = tracks.count { it != null }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.navigationBarsPadding()) {
+            Text("SHARED WITH YOU", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 20.dp))
+            OutlinedTextField(
+                value = title, onValueChange = { title = it.take(80) }, singleLine = true,
+                label = { Text("Playlist name") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+            Text(
+                if (loaded < tracks.size) "${tracks.size} songs · loading details $loaded/${tracks.size}" else "${tracks.size} songs",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onSave(title) }, enabled = title.isNotBlank()) {
+                    Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null); Spacer(Modifier.width(6.dp)); Text("Save playlist")
+                }
+                OutlinedButton(onClick = onPlay) {
+                    Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Play")
+                }
+            }
+            LazyColumn(Modifier.height(360.dp)) {
+                itemsIndexed(tracks) { i, t ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Artwork(t?.thumbnailUrl, 44.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(t?.title ?: "Loading…", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = if (t == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                            if (!t?.artist.isNullOrBlank()) {
+                                Text(t!!.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                        }
+                        Text("${i + 1}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
 @Composable
 private fun PlaylistRow(p: Playlist, onClick: () -> Unit) {
     Row(
@@ -187,6 +270,7 @@ private fun PlaylistDetail(
     onRemoveTrack: (Int) -> Unit,
     onMoveTrack: (Int, Int) -> Unit,
     onDownloadAll: () -> Unit,
+    onShare: () -> Unit = {},
     moodUi: MoodUi? = null,
     initialMoodFilter: Mood? = null,
 ) {
@@ -203,6 +287,7 @@ private fun PlaylistDetail(
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                 Spacer(Modifier.weight(1f))
+                IconButton(onClick = onShare, enabled = p.tracks.isNotEmpty()) { Icon(Icons.Default.Share, "Share playlist") }
                 IconButton(onClick = { editing = !editing }) {
                     Icon(if (editing) Icons.Default.Check else Icons.Default.Edit, if (editing) "Done" else "Edit order")
                 }

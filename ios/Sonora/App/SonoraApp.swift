@@ -5,7 +5,6 @@ struct SonoraApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var player = PlayerModel()
     @State private var youtube = YouTubeLibraryModel()
-    @State private var sheets = Sheets()
 
     init() { Theme.applyAppearance() }
 
@@ -22,7 +21,7 @@ struct SonoraApp: App {
                 .environment(DownloadStore.shared)
                 .environment(MoodStore.shared)
                 .environment(MoodAnalyzer.shared)
-                .environment(sheets)
+                .environment(Sheets.shared)
                 .preferredColorScheme(.dark)
                 .tint(.neon)
                 .font(.inter(17))

@@ -51,6 +51,10 @@ import com.sonora.music.playback.DownloadInfo
 import com.sonora.music.playback.Downloads
 import com.sonora.music.ui.screens.AddToPlaylistSheet
 import com.sonora.music.ui.screens.MoodPickerDialog
+import com.sonora.music.ui.screens.ImportPlaylistSheet
+import com.sonora.music.data.PlaylistShare
+import android.content.ClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import com.sonora.music.ui.screens.MoodUi
 import com.sonora.music.mood.MoodAnalyzer
 import com.sonora.music.mood.MoodStore
@@ -111,8 +115,9 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         when (intent?.action) {
-            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::playFromSharedText)
-            Intent.ACTION_VIEW -> intent.dataString?.let(vm::playFromSharedText)
+            // A shared playlist opens the import sheet; a single YouTube link plays.
+            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(vm::handleSharedText)
+            Intent.ACTION_VIEW -> intent.dataString?.let(vm::handleSharedText)
         }
     }
 }
@@ -126,6 +131,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 
 @Composable
 private fun SonoraRoot(vm: MainViewModel, youtube: YouTubeLibraryViewModel, onSignIn: () -> Unit) {
+    val context = LocalContext.current
     val videoPlayer by vm.videoPlayer.collectAsStateWithLifecycle()
     val chosenVideo by StreamResolver.chosenVideo.collectAsStateWithLifecycle()
     val account by youtube.account.collectAsStateWithLifecycle()
@@ -212,7 +218,22 @@ private fun SonoraRoot(vm: MainViewModel, youtube: YouTubeLibraryViewModel, onSi
         onDelete = Playlists::delete,
         onRemoveTrack = Playlists::removeAt,
         onMoveTrack = Playlists::move,
+        onShare = { p ->
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, p.name)
+                .putExtra(Intent.EXTRA_TEXT, PlaylistShare.message(p.name, p.tracks))
+            context.startActivity(Intent.createChooser(send, "Share “${p.name}”"))
+        },
+        onImport = {
+            val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
+            val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+            val shared = PlaylistShare.parse(text)
+            if (shared != null) vm.startImport(shared)
+            else vm.messages.value = "Copy the playlist message a friend shared first, then tap Import"
+        },
     )
+    val importing by vm.importing.collectAsStateWithLifecycle()
     val currentId = player.current?.id
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -324,6 +345,16 @@ private fun SonoraRoot(vm: MainViewModel, youtube: YouTubeLibraryViewModel, onSi
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 Scaffold { p -> Box(Modifier.padding(p)) { EqualizerScreen(eqState, eqCaps, onBack = { eqOpen = false }) } }
             }
+        }
+
+        importing?.let { imp ->
+            ImportPlaylistSheet(
+                name = imp.name,
+                tracks = imp.tracks,
+                onSave = vm::saveImport,
+                onPlay = { vm.playImport(); vm.dismissImport(); nowPlayingOpen = true },
+                onDismiss = vm::dismissImport,
+            )
         }
 
         moodPickFor?.let { track ->

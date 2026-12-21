@@ -3,6 +3,8 @@ import SwiftUI
 /// Library → Playlists (rows meant for a List).
 struct PlaylistsSection: View {
     @Environment(PlaylistStore.self) private var playlists
+    @Environment(Sheets.self) private var sheets
+    @Environment(PlayerModel.self) private var player
     @State private var naming = false
     @State private var newName = ""
 
@@ -24,6 +26,27 @@ struct PlaylistsSection: View {
             Button("Create") { playlists.create(newName) }
             Button("Cancel", role: .cancel) {}
         }
+
+        // Receive a playlist a friend shared: copy their message, then Paste (no clipboard prompt).
+        HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 12).fill(Color.panelHigh).frame(width: 52, height: 52)
+                .overlay(Image(systemName: "doc.on.clipboard").foregroundStyle(Color.neon))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Import shared playlist").font(.grotesk(17))
+                Text("Copy the message a friend shared, then tap Paste").font(.inter(12)).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            PasteButton(payloadType: String.self) { strings in
+                let shared = strings.first.flatMap(PlaylistShare.parse)
+                Task { @MainActor in
+                    if let shared { sheets.importPlaylist = shared } else { player.message = "That doesn't look like a shared playlist" }
+                }
+            }
+            .labelStyle(.iconOnly)
+            .buttonBorderShape(.capsule)
+            .tint(.neon)
+        }
+        .listRowSeparator(.hidden)
 
         if playlists.all.isEmpty {
             Text("Make a playlist here, or use \"Add to playlist\" in any song's menu.")
@@ -83,6 +106,13 @@ struct MyPlaylistView: View {
             .navigationTitle(p.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    // Share the whole playlist as a message; friends import it in Sonora (or play it on YouTube).
+                    ShareLink(item: PlaylistShare.message(name: p.name, tracks: p.tracks), subject: Text(p.name)) {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .disabled(p.tracks.isEmpty)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button { editMode = editMode.isEditing ? .inactive : .active } label: {
@@ -249,6 +279,96 @@ struct DownloadsSection: View {
                 }
             }
             .onDelete { offsets in offsets.map { downloads.list[$0].id }.forEach(downloads.remove) }
+        }
+    }
+}
+
+/// Preview of a shared playlist: songs fill in as their details load; save it or just play it.
+struct ImportPlaylistSheet: View {
+    let shared: PlaylistShare.Shared
+    @Environment(PlaylistStore.self) private var playlists
+    @Environment(PlayerModel.self) private var player
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var loaded: [Int: Track] = [:]
+
+    private var resolved: [Track] {
+        shared.ids.enumerated().map { i, id in loaded[i] ?? PlaylistShare.placeholder(id) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("SHARED WITH YOU").font(.inter(11, .semibold)).foregroundStyle(Color.neon)
+                    TextField("Playlist name", text: $name)
+                        .font(.grotesk(22, bold: true))
+                        .textFieldStyle(.plain)
+                    Text(loaded.count < shared.ids.count
+                         ? "\(shared.ids.count) songs · loading details \(loaded.count)/\(shared.ids.count)"
+                         : "\(shared.ids.count) songs")
+                        .font(.inter(12)).foregroundStyle(.secondary)
+                    HStack(spacing: 10) {
+                        Button {
+                            let p = playlists.create(name, tracks: resolved)
+                            player.message = "Saved “\(p.name)” to your playlists"
+                            dismiss()
+                        } label: { Label("Save playlist", systemImage: "text.badge.plus").font(.inter(15, .semibold)) }
+                            .buttonStyle(.borderedProminent).tint(.neon).foregroundStyle(.black)
+                            .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        Button {
+                            player.play(resolved)
+                            dismiss()
+                            player.showNowPlaying = true
+                        } label: { Label("Play", systemImage: "play.fill").font(.inter(15, .semibold)) }
+                            .buttonStyle(.bordered)
+                    }
+                }
+                .listRowSeparator(.hidden)
+
+                ForEach(Array(shared.ids.enumerated()), id: \.offset) { i, _ in
+                    HStack(spacing: 12) {
+                        ArtworkView(url: (loaded[i] ?? PlaylistShare.placeholder(shared.ids[i])).thumbnailURL, size: 44)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(loaded[i]?.title ?? "Loading…").lineLimit(1)
+                                .foregroundStyle(loaded[i] == nil ? Color.secondary : Color.primary)
+                            if let artist = loaded[i]?.artist, !artist.isEmpty {
+                                Text(artist).font(.inter(12)).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        Text("\(i + 1)").font(.inter(11)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .navigationTitle("Shared playlist")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .onAppear { if name.isEmpty { name = shared.name } }
+            .task { await loadDetails() }
+        }
+        .presentationDetents([.large])
+    }
+
+    /// Four lookups at a time.
+    private func loadDetails() async {
+        let ids = shared.ids
+        await withTaskGroup(of: (Int, Track?).self) { group in
+            var next = 0
+            while next < min(4, ids.count) {
+                let i = next, id = ids[i]
+                group.addTask { (i, await InnerTube.oembed(id)) }
+                next += 1
+            }
+            while let (i, track) = await group.next() {
+                loaded[i] = track ?? PlaylistShare.placeholder(ids[i])
+                if next < ids.count {
+                    let j = next, id = ids[j]
+                    group.addTask { (j, await InnerTube.oembed(id)) }
+                    next += 1
+                }
+            }
         }
     }
 }
